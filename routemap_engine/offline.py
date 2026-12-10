@@ -26,6 +26,15 @@ ATTRIBUTION_URL = "https://db-ip.com"
 PROVIDER_DBIP = "dbip"
 PROVIDER_RIPESTAT = "ripestat"
 
+# What a lookup in a damaged or unreadable file may raise. maxminddb 3.3.0 raises
+# InvalidDatabaseError (a RuntimeError) for damage it used to answer with a wrong
+# value or None; a file that fails a lookup answers nothing, it never fails the trace.
+try:
+    from maxminddb.errors import InvalidDatabaseError as _InvalidDatabase
+    READ_ERRORS: tuple = (ValueError, _InvalidDatabase)
+except ImportError:  # pragma: no cover - only without the [offline] extra
+    READ_ERRORS = (ValueError,)
+
 
 def _open(path):
     try:
@@ -60,7 +69,7 @@ class OfflineCity:
             return None
         try:
             rec = self._db.get(addr)
-        except ValueError:
+        except READ_ERRORS:
             return None
         if not rec or "location" not in rec:
             return None
@@ -113,7 +122,7 @@ class OfflineAsn:
             return None
         try:
             rec, plen = self._db.get_with_prefix_len(addr)
-        except ValueError:
+        except READ_ERRORS:
             return None
         if not rec or "autonomous_system_number" not in rec:
             return None
