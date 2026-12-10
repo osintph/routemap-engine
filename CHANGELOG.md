@@ -2,6 +2,28 @@
 
 Keep a Changelog format; this project uses Semantic Versioning.
 
+## [0.10.0] - 2026-12-10
+
+The addresses a domain uses, for tracing them together.
+
+### Added
+
+- **`routemap_engine.domain`**: `resolve_domain(name, family="auto")` returns
+  the addresses a domain uses for web (its own A and AAAA), mail (MX hosts by
+  preference) and DNS (NS hosts), merged by address with every role and host
+  name kept, at most 8 of the family asked for in that priority order, and
+  every address or host not traced with its reason (limit, other IP version,
+  private or reserved, no address records, lookup failed, time spent, null
+  MX). The name's own addresses and each host's addresses come from the
+  system resolver; MX and NS are asked of the DNS servers this computer is
+  configured with, and the server that answered is recorded. 2 s per query,
+  8 s in all. Private, CGNAT and reserved addresses are never traced or looked
+  up. `reason_text()` gives the sentence for each reason.
+
+### Changed
+
+- Nothing else: existing modules and their behaviour are unchanged.
+
 ## [0.9.1] - 2026-12-10
 
 Published 2026-12-10 to PyPI and GitHub Releases.
