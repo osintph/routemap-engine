@@ -20,6 +20,7 @@ from __future__ import annotations
 import asyncio
 import datetime as _dt
 import logging
+import re
 import time
 
 import httpx
@@ -48,12 +49,27 @@ TTL = {
 
 UNAVAILABLE = "unavailable"
 
+# RIPEstat's Data API docs (stat.ripe.net/docs/data_api, "Regular Usage"):
+# sourceapp takes "alphanumeric values with no whitespace and no special
+# characters" except hyphens and underscores.
+_SOURCEAPP = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def check_sourceapp(value: str | None) -> str | None:
+    """*value* when RIPEstat accepts it as a ``sourceapp``, None when there is
+    none. Raises ValueError for anything else, before a request is made."""
+    if value is None or value == "":
+        return None
+    if not isinstance(value, str) or not _SOURCEAPP.fullmatch(value):
+        raise ValueError("sourceapp takes letters, digits, hyphens and underscores only")
+    return value
+
 
 class RipeStat:
-    def __init__(self, *, user_agent: str, sourceapp: str, cache=None,
+    def __init__(self, *, user_agent: str, sourceapp: str | None = None, cache=None,
                  timeout: float = DEFAULT_TIMEOUT, transport: httpx.AsyncBaseTransport | None = None,
                  now=time.time):
-        self.user_agent, self.sourceapp, self.cache = user_agent, sourceapp, cache
+        self.user_agent, self.sourceapp, self.cache = user_agent, check_sourceapp(sourceapp), cache
         self.timeout = timeout
         self._transport = transport
         self._sem = asyncio.Semaphore(MAX_CONCURRENT)
@@ -89,7 +105,7 @@ class RipeStat:
         hit = self._cached(key, endpoint)
         if hit is not None:
             return hit
-        query = {**params, "sourceapp": self.sourceapp}
+        query = {**params, "sourceapp": self.sourceapp} if self.sourceapp else dict(params)
         limit = max(self.timeout, SLOW.get(endpoint, self.timeout))
         data = None
         for attempt in range(1 + RETRIES.get(endpoint, 0)):

@@ -128,7 +128,8 @@ multipath.discover("example.com", address=resolved.address)
   Install it on the server with `pip install routemap-engine` (Python 3.11 or
   later) and check it with `routemap-engine agent 1 hello`. With
   `--place ip` the server's place is looked up at RIPEstat (which then sees
-  the server's address); only the place is printed, never the address.
+  the server's address, and the request carries `sourceapp=routemap`); only
+  the place is printed, never the address.
 
 ### Behind a VPN or SASE client (0.9.0)
 
@@ -196,7 +197,13 @@ plan.resolvers                                               # which server answ
 | `domain.resolve_domain` | the domain name (MX and NS queries), and each mail and name server's name (A and AAAA) | the DNS servers this computer is configured with, and the system resolver |
 | `ports.check_ports` | one TCP connection attempt per port, and a TLS ClientHello with the target's name for TLS ports | the target's address |
 | `multipath.discover` | ICMP echo probes (macOS, Linux) or TCP SYNs to port 443 (Windows) with rising TTL, plus one ICMP echo per hop silent to TCP; over TCP also two flows at TTL 1 and 2 and up to two ICMP echoes for the interception check | the target, and the routers on the way |
-| `agent` with `--place ip` | the server's own address, as for this machine's origin | stat.ripe.net |
+| `agent` with `--place ip` | the server's own address, as for this machine's origin, with `sourceapp=routemap` | stat.ripe.net |
+
+Every RIPEstat call takes an optional `sourceapp`, the identifier RIPEstat
+asks regular users to send (stat.ripe.net/docs/data_api). It names the calling
+project, nothing about its user, and is sent only when the caller gives one.
+Letters, digits, hyphens and underscores only, as RIPEstat allows: anything
+else raises ValueError before a request is made.
 
 Private, CGNAT and reserved addresses are never looked up. Each upstream has its
 own terms: CAIDA's Acceptable Use Agreement for publicly accessible datasets

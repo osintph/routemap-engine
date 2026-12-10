@@ -48,7 +48,7 @@ async def public_ip(*, user_agent: str = geo.DEFAULT_USER_AGENT,
     transport = _transport(family)
     async with httpclient.client(**({"transport": transport} if transport else {})) as client:
         response = await client.get(WHATS_MY_IP, timeout=timeout,
-                                    params={"sourceapp": sourceapp} if sourceapp else None,
+                                    params={"sourceapp": sourceapp} if geo.check_sourceapp(sourceapp) else None,
                                     headers={"User-Agent": user_agent})
     response.raise_for_status()
     addr = str(((response.json() or {}).get("data") or {}).get("ip") or "").strip()
@@ -66,6 +66,7 @@ async def locate_me(*, user_agent: str = geo.DEFAULT_USER_AGENT,
     Coordinates are rounded to one decimal (about 10 km), which is all the
     physics bound needs and no more than the city label already says.
     """
+    geo.check_sourceapp(sourceapp)
     try:
         addr = await public_ip(user_agent=user_agent, timeout=timeout, sourceapp=sourceapp, family=family)
     except Exception as exc:
@@ -86,6 +87,7 @@ async def locate_me(*, user_agent: str = geo.DEFAULT_USER_AGENT,
 async def asn_of(addr: str, *, user_agent: str = geo.DEFAULT_USER_AGENT,
                  timeout: float = geo.DEFAULT_HTTP_TIMEOUT, sourceapp: str | None = None) -> int | None:
     """The origin AS of *addr*, for picking a RIPE Atlas probe on the same network."""
+    geo.check_sourceapp(sourceapp)
     try:
         async with httpclient.client() as client:
             response = await client.get(NETWORK_INFO, params=geo._ripestat_params(addr, sourceapp),

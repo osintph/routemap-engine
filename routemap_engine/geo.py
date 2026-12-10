@@ -86,6 +86,7 @@ from routemap_engine.cache import Cache
 from routemap_engine.logsafe import tag
 from routemap_engine.netaddr import is_private_ip
 from routemap_engine.parse import Hop, is_routable_hostname
+from routemap_engine.ripe import check_sourceapp
 
 log = logging.getLogger("routemap_engine.geo")
 
@@ -294,7 +295,7 @@ async def _ip_geolocate_one(client: httpx.AsyncClient, semaphore: asyncio.Semaph
 def _ripestat_params(resource: str, sourceapp: str | None) -> dict:
     """RIPEstat asks regular users to identify themselves with ``sourceapp``."""
     params = {"resource": resource}
-    if sourceapp:
+    if check_sourceapp(sourceapp):
         params["sourceapp"] = sourceapp
     return params
 
@@ -302,7 +303,9 @@ def _ripestat_params(resource: str, sourceapp: str | None) -> dict:
 async def ip_geolocate(addresses: list[str], *, user_agent: str = DEFAULT_USER_AGENT,
                        timeout: float = DEFAULT_HTTP_TIMEOUT,
                        sourceapp: str | None = None) -> dict:
-    """Geolocate several public addresses at once. Never raises."""
+    """Geolocate several public addresses at once. Never raises for a lookup;
+    a *sourceapp* RIPEstat would not accept raises ValueError first."""
+    check_sourceapp(sourceapp)
     wanted = [a for a in dict.fromkeys(addresses) if a]
     if not wanted:
         return {}
