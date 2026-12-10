@@ -157,6 +157,31 @@ multipath.discover("example.com").to_dict().get("interception")    # Paths over 
 - Adapter names, local addresses and gateways are read locally and never sent
   anywhere by the engine. Log lines carry them only through `logsafe.tag()`.
 
+### A domain's addresses (0.10.0)
+
+```python
+from routemap_engine import domain
+
+plan = domain.resolve_domain("example.org", family="auto")   # at most 8 addresses
+for a in plan.addresses:
+    print(a.address, a.roles, a.hostnames, a.mx_preference)  # roles: web, mail, dns
+for n in plan.not_traced:
+    print(n.hostnames, n.address, domain.reason_text(n))     # every address not traced, and why
+plan.resolvers                                               # which server answered MX and NS
+```
+
+- **What is asked**: the name's own A and AAAA through the system resolver; its
+  MX and NS records from the DNS servers this computer is configured with; the
+  A and AAAA of each mail and name server through the system resolver. No other
+  resolver is asked.
+- **Which addresses**: merged by address (one address keeps every role and
+  name), in priority order (the name's own, then mail by MX preference, then
+  name servers), at most `MAX_ADDRESSES` (8) of the family asked for. Every
+  other address, and every host without one, is listed with its reason. A
+  private, CGNAT or reserved address is never traced or looked up.
+- **Budget**: 2 s per query and 8 s for the whole step; a failed lookup
+  contributes nothing and never fails the step.
+
 ## What is sent where
 
 | Source | Sends | To |
@@ -168,6 +193,7 @@ multipath.discover("example.com").to_dict().get("interception")    # Paths over 
 | `baseline.Baseline` | two country codes and an anchor name | atlas.ripe.net |
 | `watch.Watch` | ICMP echo probes (ICMPv6 over IPv6) with rising TTL, one per hop per cycle | the target, and the routers on the way |
 | `dnstime.measure` | the target's name (A and AAAA queries) | the system resolver, and each resolver the caller names |
+| `domain.resolve_domain` | the domain name (MX and NS queries), and each mail and name server's name (A and AAAA) | the DNS servers this computer is configured with, and the system resolver |
 | `ports.check_ports` | one TCP connection attempt per port, and a TLS ClientHello with the target's name for TLS ports | the target's address |
 | `multipath.discover` | ICMP echo probes (macOS, Linux) or TCP SYNs to port 443 (Windows) with rising TTL, plus one ICMP echo per hop silent to TCP; over TCP also two flows at TTL 1 and 2 and up to two ICMP echoes for the interception check | the target, and the routers on the way |
 | `agent` with `--place ip` | the server's own address, as for this machine's origin | stat.ripe.net |
