@@ -55,9 +55,28 @@ def test_the_release_tests_and_ships_the_wheel_it_built_from_the_lock():
     assert shared == lock, (shared, lock)
 
 
-def test_no_dependency_floor_admits_cve_2023_29483():
+# Every dnspython advisory the engine's users could install, with the version that
+# fixes it. The floor every installer sees (pyproject.toml, and the .in files the
+# locks are compiled from) must be at least the highest of them.
+DNSPYTHON_FIXED = {
+    "CVE-2023-29483": (2, 6, 1),
+    "GHSA-45c3-73f7-pv4m": (2, 9, 0),     # dns.name.from_wire_parser() excessive CPU use
+    "GHSA-vvf4-9x63-8xvv": (2, 9, 2),     # excessive memory and CPU use
+}
+
+
+def _version(text: str) -> tuple:
+    return tuple(map(int, text.split(".")))
+
+
+def test_no_dependency_floor_admits_a_known_dnspython_advisory():
+    needed = max(DNSPYTHON_FIXED.values())
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     floor = re.search(r'"dnspython>=([0-9.]+)"', pyproject).group(1)
-    assert tuple(map(int, floor.split("."))) >= (2, 6, 1), floor
-    locked = re.search(r"^dnspython==([0-9.]+)", (ROOT / "requirements" / "release.txt").read_text(), re.M).group(1)
-    assert tuple(map(int, locked.split("."))) >= (2, 6, 1)
+    assert _version(floor) >= needed, floor
+    for name in ("release.in", "tests.in"):
+        text = (ROOT / "requirements" / name).read_text(encoding="utf-8")
+        assert _version(re.search(r"^dnspython>=([0-9.]+)", text, re.M).group(1)) >= needed, name
+    for name in ("release.txt", "tests.txt"):
+        locked = re.search(r"^dnspython==([0-9.]+)", (ROOT / "requirements" / name).read_text(), re.M).group(1)
+        assert _version(locked) >= needed, (name, locked)
