@@ -4,6 +4,8 @@ Keep a Changelog format; this project uses Semantic Versioning.
 
 ## [0.9.1] - 2026-12-10
 
+Published 2026-12-10 to PyPI and GitHub Releases.
+
 A maintenance release: dependencies, and a damaged DB-IP file never fails a
 lookup. Replaces Dependabot's #30, #32 and #33.
 
