@@ -4,6 +4,7 @@ Every lookup is faked: system lookups through a getaddrinfo table, MX and NS
 through a query table. One test asks a DNS stub on 127.0.0.1 through dnspython,
 so the real query path runs too. Nothing leaves the machine.
 """
+import ipaddress
 import socket
 import threading
 
@@ -105,8 +106,9 @@ def test_the_ip_version_setting_applies_and_the_other_family_is_listed(family, k
 def test_a_private_or_reserved_address_is_never_traced(addr):
     table = dict(SITE, **{"mx1.example.org": [addr]})
     plan = _plan(table)
-    assert addr not in [a.address for a in plan.addresses]
-    assert any(n.address == addr and n.reason == "private" for n in plan.not_traced)
+    same = lambda x: ipaddress.ip_address(x) == ipaddress.ip_address(addr)  # noqa: E731 - 3.13 prints mapped forms dotted
+    assert not any(same(a.address) for a in plan.addresses)
+    assert any(n.address and same(n.address) and n.reason == "private" for n in plan.not_traced)
 
 
 def test_a_null_mx_is_noted_not_traced():
