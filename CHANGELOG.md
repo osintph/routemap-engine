@@ -2,6 +2,42 @@
 
 Keep a Changelog format; this project uses Semantic Versioning.
 
+## [0.9.1] - 2026-12-10
+
+A maintenance release: dependencies, and a damaged DB-IP file never fails a
+lookup. Replaces Dependabot's #30, #32 and #33.
+
+### Security
+
+- **dnspython 2.9.2 or newer** is now required (was 2.6.1), for
+  [GHSA-45c3-73f7-pv4m](https://github.com/advisories/GHSA-45c3-73f7-pv4m)
+  (excessive CPU use in `dns.name.from_wire_parser()`, fixed in 2.9.0) and
+  [GHSA-vvf4-9x63-8xvv](https://github.com/advisories/GHSA-vvf4-9x63-8xvv)
+  (excessive memory and CPU use, fixed in 2.9.2). The floor test now checks
+  every known dnspython advisory against pyproject.toml, the `.in` files and
+  the locks.
+
+### Changed
+
+- Locks recompiled with `requirements/compile.sh`'s options (uv 0.9.2), only
+  these moving: dnspython 2.9.2, httpx 0.29.0, maxminddb 3.3.0, hatchling
+  1.33.0, pytest 9.2.0, PyYAML 6.0.4. The runtime floors for httpx and
+  maxminddb stay as they were.
+  - [httpx 0.29.0](https://github.com/encode/httpx/releases/tag/0.29.0): the
+    minimum Python is 3.10 (the engine needs 3.11) and `FunctionAuth` is
+    public; neither changes the engine.
+  - [maxminddb 3.3.0](https://github.com/maxmind/MaxMind-DB-Reader-python/releases/tag/v3.3.0):
+    fixes for iterating IPv6 databases (the engine only looks up single
+    addresses), segmentation faults in the C extension, and
+    `InvalidDatabaseError` for damage it used to answer with a wrong value.
+
+### Fixed
+
+- **A damaged DB-IP file never fails a lookup.** `OfflineCity` and
+  `OfflineAsn` caught only `ValueError`; with maxminddb 3.3.0 a damaged file
+  raises `InvalidDatabaseError`, a `RuntimeError`, which an ASN lookup would
+  have passed on to its caller. Both now answer None for either error.
+
 ## [0.9.0] - 2026-11-09
 
 Published 2026-11-09 to PyPI and GitHub Releases.
