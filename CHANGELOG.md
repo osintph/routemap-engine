@@ -20,9 +20,14 @@ The addresses a domain uses, for tracing them together.
   8 s in all. Private, CGNAT and reserved addresses are never traced or looked
   up. `reason_text()` gives the sentence for each reason.
 
-### Changed
+### Fixed
 
-- Nothing else: existing modules and their behaviour are unchanged.
+- **Every hop that is not placed says why.** At a hop several routers
+  answered, one place per address could clear a row's placement and leave its
+  reason empty, so it showed as "not placed" with nothing to explain it (a
+  trace from Manila to OVH, 37.59.16.16). An IP database placement is now kept
+  as the row's own, since it was looked up by the row's own address, and a
+  placement dropped because it came from another router's name says so.
 
 ## [0.9.1] - 2026-12-10
 

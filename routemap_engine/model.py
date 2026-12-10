@@ -216,6 +216,10 @@ PATH_HOP_FIELDS = ("hop", "address", "hostname", "lat", "lon", "place", "cc", "s
 # ip_provider and precision are optional in a path's hop, absent unless set.
 _REQUIRED_PATH_FIELDS = tuple(k for k in PATH_HOP_FIELDS if k not in ("ip_provider", "precision"))
 _PLACE_KEYS = ("lat", "lon", "place", "cc", "source", "ip_provider", "precision")
+# Why a row of a hop several routers answered is not placed, when its only
+# placement came from a name that is not its own address's.
+ANOTHER_ROUTERS_NAME = ("several routers answered this hop; its place came from another router's name, "
+                        "and nothing places this address itself")
 
 
 def one_place_per_address(main: list[dict], paths: list[list[dict]], named: dict[str, str] | None = None) -> None:
@@ -232,12 +236,16 @@ def one_place_per_address(main: list[dict], paths: list[list[dict]], named: dict
     # one router answered its hop, or when the name that placed it is known
     # to be its address's own: otherwise, with several routers, its hostname
     # can be another router's (the first name found at the hop), and so its
-    # placement too.
+    # placement too. An IP database placement is always evidence: it was
+    # looked up by the row's own address, whatever name the row carries.
+    def own_name(entry: dict) -> bool:
+        return len(entry.get("addresses") or [entry["address"]]) == 1 or \
+            bool(entry.get("hostname") and named.get(entry["address"]) == entry["hostname"])
+
     for entry in [h for path in paths for h in path] + main:
         if entry.get("address"):
             rows.setdefault(entry["address"], []).append(entry)
-            if len(entry.get("addresses") or [entry["address"]]) == 1 or \
-                    (entry.get("hostname") and named.get(entry["address"]) == entry["hostname"]):
+            if own_name(entry) or entry.get("source") == geo.SOURCE_IP_DB:
                 sources.setdefault(entry["address"], []).append(entry)
     for addr, entries in rows.items():
         evidence = sources.get(addr) or []
@@ -249,7 +257,7 @@ def one_place_per_address(main: list[dict], paths: list[list[dict]], named: dict
                     if key in e:
                         e[key] = None
                 e["source"] = geo.SOURCE_UNRESOLVED
-                e["reason"] = rejected.get("reason")
+                e["reason"] = rejected.get("reason") or geo.ANNOT_RTT_IMPOSSIBLE
                 if "annotations" in e and geo.ANNOT_RTT_IMPOSSIBLE not in e["annotations"]:
                     e["annotations"] = list(e["annotations"]) + [geo.ANNOT_RTT_IMPOSSIBLE]
             continue
@@ -261,12 +269,14 @@ def one_place_per_address(main: list[dict], paths: list[list[dict]], named: dict
                         if key in e:
                             e[key] = None
                     e["source"], e["hostname"] = geo.SOURCE_UNRESOLVED, None
+                    e["reason"] = ANOTHER_ROUTERS_NAME
                     e.pop("ip_provider", None)
                     e.pop("precision", None)
             continue
         for e in entries:
             if len(e.get("addresses") or [e["address"]]) > 1:
-                e["hostname"] = placed.get("hostname") or named.get(addr)   # the router it is placed by
+                # the router it is placed by: its own name, never another router's
+                e["hostname"] = (placed.get("hostname") if own_name(placed) else None) or named.get(addr)
             for key in _PLACE_KEYS:
                 if placed.get(key) is not None:
                     e[key] = placed[key]
