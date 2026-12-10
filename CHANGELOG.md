@@ -4,6 +4,8 @@ Keep a Changelog format; this project uses Semantic Versioning.
 
 ## [0.10.0] - 2026-12-10
 
+Published 2026-12-10 to PyPI and GitHub Releases.
+
 The addresses a domain uses, for tracing them together.
 
 ### Added
