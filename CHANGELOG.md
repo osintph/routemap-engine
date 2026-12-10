@@ -2,6 +2,27 @@
 
 Keep a Changelog format; this project uses Semantic Versioning.
 
+## [0.10.1] - 2026-12-11
+
+RIPEstat's sourceapp: checked, and sent by the agent.
+
+### Changed
+
+- **`sourceapp` is checked against RIPEstat's rule** (letters, digits,
+  hyphens and underscores, stat.ripe.net/docs/data_api) before any request:
+  `ripe.RipeStat`, `geo.ip_geolocate`, `whereami.public_ip`, `asn_of` and
+  `locate_me` raise ValueError for anything else. `ripe.check_sourceapp()`
+  does the check. `ripe.RipeStat`'s `sourceapp` is now optional, as it already
+  was everywhere else: without one, no `sourceapp` is sent.
+
+### Fixed
+
+- **The agent's place lookup identifies itself.** With `--place ip` the
+  server's lookup at RIPEstat now carries `sourceapp=routemap`, as Route Map's
+  own lookups do, since RIPE NCC asked for one identifier per project. It is a
+  constant rather than an option, so an app talking to an agent on an older
+  engine sends nothing that agent would refuse.
+
 ## [0.10.0] - 2026-12-10
 
 Published 2026-12-10 to PyPI and GitHub Releases.

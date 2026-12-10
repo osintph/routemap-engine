@@ -468,10 +468,17 @@ def serve(argv: list[str], *, out: IO[str] | None = None, stdin: IO | None = Non
         return 1
 
 
+# The agent is Route Map's own measurement side, so its RIPEstat lookup of the
+# server's place identifies itself as Route Map does (RIPE NCC asked for one
+# sourceapp per project). A constant, not a flag: an agent on an older engine
+# would refuse an option it does not know.
+SOURCEAPP = "routemap"
+
+
 def _emit_origin(out, lock) -> None:
     from routemap_engine import whereami
     try:
-        me = asyncio.run(whereami.locate_me())
+        me = asyncio.run(whereami.locate_me(sourceapp=SOURCEAPP))
     except Exception as exc:  # noqa: BLE001
         _emit(out, lock, {"type": "line", "text": f"agent place not found: {exc.__class__.__name__}"})
         return
