@@ -4,6 +4,8 @@ Keep a Changelog format; this project uses Semantic Versioning.
 
 ## [0.10.1] - 2026-12-11
 
+Published 2026-12-11 to PyPI and GitHub Releases.
+
 RIPEstat's sourceapp: checked, and sent by the agent.
 
 ### Changed
